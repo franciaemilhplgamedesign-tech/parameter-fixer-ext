@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "EC-FIX-IT",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "description": "Test SIP/MIP parameters, fix and check HTML, collect reviews, and export selected Figma assets (beta).",
   "permissions": [
     "activeTab",
@@ -65,12 +65,20 @@
         "https://figma.com/*"
       ],
       "js": [
-        "figma-assets-bridge.js"
+        "figma-browser-capture.js"
       ],
-      "run_at": "document_idle",
-      "all_frames": true,
-      "match_about_blank": true,
-      "match_origin_as_fallback": true
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.figma.com/*",
+        "https://figma.com/*"
+      ],
+      "js": [
+        "figma-browser-bridge.js"
+      ],
+      "run_at": "document_start"
     }
   ],
   "icons": {

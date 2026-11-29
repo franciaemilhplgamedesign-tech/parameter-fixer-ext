@@ -206,6 +206,6 @@ Review requires at least one screenshot; HTML is optional and added only with Ad
 
 Review no longer adds HTML when opening the tools or capturing screenshots. Click the Add HTML file icon beside the selection controls to add the linked local HTML file. File URL permission is still required. Re-adding the same source selects its existing item instead of duplicating it.
 
-## Assets (BETA) - v2.6.0
+## Assets (BETA) - v2.6.1
 
-Detect an open browser Figma file, read selected and hidden layers through the included companion plugin, choose whole-image or individual PNG exports, and export animated content as complete-frame MP4. Prepare previews, select assets, and download an assets-folder ZIP. See [companion setup and beta limitations](figma-assets-plugin/README.md). Live Figma compatibility still requires validation.
+Browser-only Figma exports: start collecting, then select layers and click Export in Figma. No Figma Desktop, companion plugin or API token required. If automatic collection is unavailable, add exported files or ZIPs locally. Preview and select assets, preserve images/GIFs/videos, and download an assets-folder ZIP. Figma controls rendering and animation export; hidden layers are not enumerated. Keep the panel open and save your ZIP before closing it. See [latest release notes](RELEASE-NOTES-v2.6.1.md) for the workflow and beta limits.

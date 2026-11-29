@@ -13,7 +13,8 @@ function figmaAssetZipEntries(files) {
   if (!files.length) throw new Error('Prepare at least one asset first.');
   const used = new Set();
   return files.map(file => ({
-    name: figmaAssetFilename(file.name, file.mime === 'video/mp4' ? 'mp4' : 'png', used),
+    name: figmaAssetFilename(file.extension ? file.name.replace(/\.[^.]+$/, '') : file.name,
+      file.extension || (file.mime === 'video/mp4' ? 'mp4' : 'png'), used),
     data: file.bytes
   }));
 }

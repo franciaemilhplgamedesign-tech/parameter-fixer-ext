@@ -35,3 +35,5 @@ html[data-view="panel"]{min-width:0;width:100%;min-height:100%}html[data-view="p
 
 /* Assets beta: five tools remain usable in narrow panels. */
 .suite-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.suite-tabs button{white-space:normal;overflow-wrap:anywhere;min-width:0;font-size:10px}.assets-list{max-height:320px;overflow:auto;margin:12px 0}.assets-node{display:flex;align-items:center;gap:8px;margin:0;padding:8px 0;border-bottom:1px solid var(--line);font-weight:400;font-size:12px}.assets-node input{width:auto;flex:0 0 auto}.assets-node span{overflow-wrap:anywhere}.assets-previews figure{margin:12px 0;padding:8px;border:1px solid var(--line);border-radius:8px}.assets-previews img,.assets-previews video{display:block;max-width:100%;max-height:300px;margin:auto;object-fit:contain}.assets-previews figcaption{font-size:12px;overflow-wrap:anywhere;margin-top:8px}
+
+.assets-drop{padding:14px;border:1px dashed var(--line);border-radius:10px;margin:16px 0}.assets-drop input{max-width:100%}#panel-assets ol{padding-left:20px;font-size:12px;line-height:1.6}#panel-assets .range-nav{flex-wrap:wrap}
