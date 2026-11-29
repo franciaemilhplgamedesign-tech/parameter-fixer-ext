@@ -209,3 +209,7 @@ Review no longer adds HTML when opening the tools or capturing screenshots. Clic
 ## Assets (BETA) - v2.6.1
 
 Browser-only Figma exports: start collecting, then select layers and click Export in Figma. No Figma Desktop, companion plugin or API token required. If automatic collection is unavailable, add exported files or ZIPs locally. Preview and select assets, preserve images/GIFs/videos, and download an assets-folder ZIP. Figma controls rendering and animation export; hidden layers are not enumerated. Keep the panel open and save your ZIP before closing it. See [latest release notes](RELEASE-NOTES-v2.6.1.md) for the workflow and beta limits.
+
+## Dynamic SIP builder - v2.7.0
+
+Assets > Dynamic Export builds SIPs from selected Export assets or directly imported Figma exports. Arrange layers, animate them, schedule date ranges, preview dates, save/load projects, and check/download HTML. Final SIP exports are blocked on Checker errors or the 3.4 MB size limit. Save the project before closing the panel.

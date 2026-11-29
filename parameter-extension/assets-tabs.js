@@ -1,4 +1,4 @@
-// Keep export collection in place while viewing the upcoming SIP builder.
+// Keep export collection in place while switching to the SIP builder.
 (() => {
   const tabs = [...document.querySelectorAll('[data-assets-tab]')];
   function select(name) {

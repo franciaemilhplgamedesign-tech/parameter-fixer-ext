@@ -1,6 +1,7 @@
 (() => {
   const element = id => document.getElementById('assets-' + id);
   const state = { files: [], session: null, tabId: null, receiving: null, busy: false, until: 0 };
+  globalThis.ECFigmaAssets = { selectedFiles: () => state.files.filter(file => file.selected).map(file => ({ name: file.name, mime: file.mime, bytes: file.bytes })) };
   function status(text) { element('status').textContent = text; }
   function controls() {
     element('collect').disabled = state.busy || !element('figma').value || !!state.session;

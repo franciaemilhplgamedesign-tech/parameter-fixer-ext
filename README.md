@@ -31,7 +31,7 @@ Static checks are review aids, not certification. Test fixed creatives in the ta
 
 Run scripts/build-release.ps1 on Windows to compile the helper and generate the extension ZIP, setup ZIP and SHA-256 assets. Upload to a draft GitHub release first; publish only when all assets exist. The native updater requires EC-FIX-IT-extension-vVERSION.zip plus .zip.sha256 for every future release. Checksum verification uses the trusted repository release; code-signing is not provided.
 
-[Latest release notes](RELEASE-NOTES-v2.6.2.md)
+[Latest release notes](RELEASE-NOTES-v2.7.0.md)
 
 Created By: Emil Son Francia | October 2026
 
@@ -45,6 +45,6 @@ Add HTML is a file icon beside Review selection controls. It collects the linked
 
 ## Assets (BETA) - v2.6.1
 
-Browser-only Figma exports: start collecting, then select layers and click Export in Figma. No Figma Desktop, companion plugin or API token required. If automatic collection is unavailable, add exported files or ZIPs locally. Preview and select assets, preserve images/GIFs/videos, and download an assets-folder ZIP. Figma controls rendering and animation export; hidden layers are not enumerated. Keep the panel open and save your ZIP before closing it. See [latest release notes](RELEASE-NOTES-v2.6.2.md) for the workflow and beta limits.
+Browser-only Figma exports: start collecting, then select layers and click Export in Figma. No Figma Desktop, companion plugin or API token required. If automatic collection is unavailable, add exported files or ZIPs locally. Preview and select assets, preserve images/GIFs/videos, and download an assets-folder ZIP. Figma controls rendering and animation export; hidden layers are not enumerated. Keep the panel open and save your ZIP before closing it. See [latest release notes](RELEASE-NOTES-v2.7.0.md) for the workflow and beta limits.
 
-Assets contains Export (default) and Dynamic Export (SOON). The latter previews a planned SIP builder; HTML generation is not implemented yet.
+Assets contains Export (default) and Dynamic Export. The SIP builder accepts Figma exports, edits layers/animations, schedules layouts by date, saves projects and exports self-contained SIP HTML through the Checker. See the latest notes for workflow and size limits.

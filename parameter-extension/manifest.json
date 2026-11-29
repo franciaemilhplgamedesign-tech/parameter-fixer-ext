@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "EC-FIX-IT",
-  "version": "2.6.2",
-  "description": "Test SIP/MIP parameters, fix and check HTML, collect reviews, and export selected Figma assets (beta).",
+  "version": "2.7.0",
+  "description": "Test SIP/MIP parameters, fix and check HTML, collect reviews, and build dynamic SIPs from Figma exports.",
   "permissions": [
     "activeTab",
     "storage",
