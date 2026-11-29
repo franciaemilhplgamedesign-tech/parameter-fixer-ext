@@ -81,5 +81,3 @@ async function command(command, options) {
   assert(manifest.content_scripts.find(s => s.js.includes('figma-assets-bridge.js')).match_origin_as_fallback);
   console.log('Passed Assets (BETA): hidden layers, selection validation, whole static export, whole-frame MP4/static, deduplication, cleanup, safe ZIP paths and integration.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
-
-
