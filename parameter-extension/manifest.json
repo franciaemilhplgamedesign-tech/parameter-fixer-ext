@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "EC-FIX-IT",
-  "version": "2.5.8",
-  "description": "Test SIP/MIP date and language parameters, check MRAID and size limits, fix HTML, compress creatives and collect reviews.",
+  "version": "2.6.0",
+  "description": "Test SIP/MIP parameters, fix and check HTML, collect reviews, and export selected Figma assets (beta).",
   "permissions": [
     "activeTab",
     "storage",
@@ -20,7 +20,9 @@
     "https://127.0.0.1/*",
     "https://chatgpt.com/*",
     "https://playable.applovindemo.com/*",
-    "https://raw.githubusercontent.com/franciaemilhplgamedesign-tech/parameter-fixer-ext/*"
+    "https://raw.githubusercontent.com/franciaemilhplgamedesign-tech/parameter-fixer-ext/*",
+    "https://www.figma.com/*",
+    "https://figma.com/*"
   ],
   "content_scripts": [
     {
@@ -55,6 +57,19 @@
       "all_frames": true,
       "match_about_blank": true,
       "world": "MAIN",
+      "match_origin_as_fallback": true
+    },
+    {
+      "matches": [
+        "https://www.figma.com/*",
+        "https://figma.com/*"
+      ],
+      "js": [
+        "figma-assets-bridge.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true,
       "match_origin_as_fallback": true
     }
   ],

@@ -205,3 +205,7 @@ Review requires at least one screenshot; HTML is optional and added only with Ad
 ## Manual Review HTML (v2.4.2)
 
 Review no longer adds HTML when opening the tools or capturing screenshots. Click the Add HTML file icon beside the selection controls to add the linked local HTML file. File URL permission is still required. Re-adding the same source selects its existing item instead of duplicating it.
+
+## Assets (BETA) - v2.6.0
+
+Detect an open browser Figma file, read selected and hidden layers through the included companion plugin, choose whole-image or individual PNG exports, and export animated content as complete-frame MP4. Prepare previews, select assets, and download an assets-folder ZIP. See [companion setup and beta limitations](figma-assets-plugin/README.md). Live Figma compatibility still requires validation.

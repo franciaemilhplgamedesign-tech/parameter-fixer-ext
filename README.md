@@ -31,7 +31,7 @@ Static checks are review aids, not certification. Test fixed creatives in the ta
 
 Run scripts/build-release.ps1 on Windows to compile the helper and generate the extension ZIP, setup ZIP and SHA-256 assets. Upload to a draft GitHub release first; publish only when all assets exist. The native updater requires EC-FIX-IT-extension-vVERSION.zip plus .zip.sha256 for every future release. Checksum verification uses the trusted repository release; code-signing is not provided.
 
-[Latest release notes](RELEASE-NOTES-v2.5.8.md)
+[Latest release notes](RELEASE-NOTES-v2.6.0.md)
 
 Created By: Emil Son Francia | October 2026
 
@@ -42,3 +42,7 @@ Screenshot capture requests optional browser capture access on its first click. 
 Fix all & compress HTML combines MRAID fixes, reserved click-name cleanup, supported Base64 asset/end-scene packaging, optional safeguards, compression and final checks. Errors or unresolved fixes block the download.
 
 Add HTML is a file icon beside Review selection controls. It collects the linked local HTML only on click; opening tools and capturing screenshots do not add files automatically.
+
+## Assets (BETA) - v2.6.0
+
+Detect an open browser Figma file, read selected and hidden layers through the included companion plugin, choose whole-image or individual PNG exports, and export animated content as complete-frame MP4. Prepare previews, select assets, and download an assets-folder ZIP. See [companion setup and beta limitations](parameter-extension/figma-assets-plugin/README.md). Live Figma compatibility still requires validation.

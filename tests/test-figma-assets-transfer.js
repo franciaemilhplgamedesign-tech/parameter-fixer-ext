@@ -1,0 +1,31 @@
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const root = __dirname + '/../parameter-extension/';
+const html = fs.readFileSync(root + 'figma-assets-plugin/ui.html', 'utf8');
+let listener, intervals = [], events = [], parentEvents = [], fail = false, pendingChunks = 0;
+const window = { addEventListener(type, fn) { listener = fn; }, postMessage(message) {
+  events.push(message);
+  if (!message.sequence) return;
+  assert.equal(pendingChunks, 0, 'sequential acknowledgements prevent a video flooding Chrome');
+  pendingChunks++;
+  setImmediate(() => { pendingChunks--; listener({ source: window, data: { channel: message.channel, from: 'extension', kind: 'ack', sequence: message.sequence, error: fail ? 'closed' : '' } }); });
+} };
+const parent = { postMessage(message) { parentEvents.push(message.pluginMessage); } };
+const context = vm.createContext({ window, parent, document: { getElementById: () => ({ textContent: '' }) }, setTimeout, clearTimeout, setInterval: fn => intervals.push(fn), btoa });
+vm.runInContext(html.match(/<script>([\s\S]*)<\/script>/)[1], context);
+(async () => {
+  const bytes = Uint8Array.from({ length: 500000 }, (_, n) => n % 256);
+  await listener({ source: parent, data: { pluginMessage: { kind: 'file', id: 'export', bytes, name: 'video', mime: 'video/mp4' } } });
+  const chunks = events.filter(e => e.kind === 'file-chunk');
+  assert.equal(chunks.length, 3);
+  const reconstructed = Buffer.concat(chunks.map(e => Buffer.from(e.data, 'base64')));
+  assert.deepEqual(reconstructed, Buffer.from(bytes));
+  assert.deepEqual(chunks.map(e => e.offset), [0, 196608, 393216]);
+  assert(parentEvents.some(e => e.kind === 'file-accepted' && !e.error));
+  fail = true;
+  await listener({ source: parent, data: { pluginMessage: { kind: 'file', id: 'failed', bytes, name: 'video', mime: 'video/mp4' } } });
+  assert(parentEvents.some(e => e.id === 'failed' && e.error === 'closed'));
+  const emitted = events.length;
+  await listener({ source: {}, data: { pluginMessage: { kind: 'file', id: 'bad', bytes } } });
+  assert.equal(events.length, emitted, 'unrelated frames cannot provide exports');
+  console.log('Passed Figma chunk transfer: ordered ACKs, binary integrity, abort on rejection, sender isolation.');
+})().catch(error => { console.error(error); process.exitCode = 1; });
