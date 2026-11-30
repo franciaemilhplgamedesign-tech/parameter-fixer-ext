@@ -36,11 +36,11 @@ function zipEntry(name, raw, method = 8, overrideSize) {
   const repacked = await readAssetExport('assets.zip', output);
   assert.equal(repacked.length, 2); assert.deepEqual(Buffer.from(repacked[1].bytes), raw);
   const html = fs.readFileSync(root + 'popup.html', 'utf8');
-  assert(html.includes('data-suite-tab="assets">Assets (BETA)</button>'));
-  assert(html.includes('id="assets-import"')); assert(!html.includes('id="assets-plugin"'));
+  assert(html.includes('data-suite-tab="assets">Dynamic Layout (BETA)</button>'));
+  assert(html.includes('id="dynamic-zip"')); assert(!html.includes('id="assets-plugin"'));
   assert.equal([...html.matchAll(/\bid="([^"]+)"/g)].length, new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])).size);
   const manifest = JSON.parse(fs.readFileSync(root + 'manifest.json'));
   assert(!manifest.content_scripts.some(entry => entry.js.includes('figma-assets-bridge.js')));
-  assert(manifest.content_scripts.some(entry => entry.js.includes('figma-browser-capture.js') && entry.world === 'MAIN'));
+  assert(!manifest.content_scripts.some(entry => entry.js.includes('figma-browser-capture.js')));
   console.log('Passed browser Assets: native stored/deflated ZIP imports, preserved videos/GIFs, asset-folder ZIP round trip, safe names, corrupt/bomb rejection and no companion setup.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

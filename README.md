@@ -31,7 +31,7 @@ Static checks are review aids, not certification. Test fixed creatives in the ta
 
 Run scripts/build-release.ps1 on Windows to compile the helper and generate the extension ZIP, setup ZIP and SHA-256 assets. Upload to a draft GitHub release first; publish only when all assets exist. The native updater requires EC-FIX-IT-extension-vVERSION.zip plus .zip.sha256 for every future release. Checksum verification uses the trusted repository release; code-signing is not provided.
 
-[Latest release notes](RELEASE-NOTES-v2.7.0.md)
+[Latest release notes](RELEASE-NOTES-v2.9.0.md)
 
 Created By: Emil Son Francia | October 2026
 
@@ -43,8 +43,8 @@ Fix all & compress HTML combines MRAID fixes, reserved click-name cleanup, suppo
 
 Add HTML is a file icon beside Review selection controls. It collects the linked local HTML only on click; opening tools and capturing screenshots do not add files automatically.
 
-## Assets (BETA) - v2.6.1
+## Dynamic Layout (BETA) — v2.9.0
 
-Browser-only Figma exports: start collecting, then select layers and click Export in Figma. No Figma Desktop, companion plugin or API token required. If automatic collection is unavailable, add exported files or ZIPs locally. Preview and select assets, preserve images/GIFs/videos, and download an assets-folder ZIP. Figma controls rendering and animation export; hidden layers are not enumerated. Keep the panel open and save your ZIP before closing it. See [latest release notes](RELEASE-NOTES-v2.7.0.md) for the workflow and beta limits.
+Import Figma-exported layouts as a ZIP with one folder per layout. `evergreen/` is the default; other folders require a date/date range. Portrait and landscape variants stay together. Choose among 21 actual SIP layout types, apply product/panel animation presets, preview the generated SIP, optionally set its filename and export checked/compressed HTML within the 3.4 MB SIP limit. No Figma Desktop, companion plugin or token is needed for ZIP import.
 
-Assets contains Export (default) and Dynamic Export. The SIP builder accepts Figma exports, edits layers/animations, schedules layouts by date, saves projects and exports self-contained SIP HTML through the Checker. See the latest notes for workflow and size limits.
+Whole-frame exports preserve the design. Separate assets need editor placement because ZIPs do not contain Figma coordinates. Product presets require separate product/panel assets. Save editable projects before closing the panel. Preview uses a simulated MRAID object; downloaded HTML uses the real bridge. See [latest release notes](https://github.com/franciaemilhplgamedesign-tech/parameter-fixer-ext/releases/tag/v2.9.0) for format, scheduling, presets and validation limits.

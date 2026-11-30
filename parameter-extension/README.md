@@ -206,10 +206,8 @@ Review requires at least one screenshot; HTML is optional and added only with Ad
 
 Review no longer adds HTML when opening the tools or capturing screenshots. Click the Add HTML file icon beside the selection controls to add the linked local HTML file. File URL permission is still required. Re-adding the same source selects its existing item instead of duplicating it.
 
-## Assets (BETA) - v2.6.1
+## Dynamic Layout (BETA) — v2.9.0
 
-Browser-only Figma exports: start collecting, then select layers and click Export in Figma. No Figma Desktop, companion plugin or API token required. If automatic collection is unavailable, add exported files or ZIPs locally. Preview and select assets, preserve images/GIFs/videos, and download an assets-folder ZIP. Figma controls rendering and animation export; hidden layers are not enumerated. Keep the panel open and save your ZIP before closing it. See [latest release notes](RELEASE-NOTES-v2.6.1.md) for the workflow and beta limits.
+Import Figma-exported layouts as a ZIP with one folder per layout. `evergreen/` is the default; other folders require a date/date range. Portrait and landscape variants stay together. Choose among 21 actual SIP layout types, apply product/panel animation presets, preview the generated SIP, optionally set its filename and export checked/compressed HTML within the 3.4 MB SIP limit. No Figma Desktop, companion plugin or token is needed for ZIP import.
 
-## Dynamic SIP builder - v2.7.0
-
-Assets > Dynamic Export builds SIPs from selected Export assets or directly imported Figma exports. Arrange layers, animate them, schedule date ranges, preview dates, save/load projects, and check/download HTML. Final SIP exports are blocked on Checker errors or the 3.4 MB size limit. Save the project before closing the panel.
+Whole-frame exports preserve the design. Separate assets need editor placement because ZIPs do not contain Figma coordinates. Product presets require separate product/panel assets. Save editable projects before closing the panel. Preview uses a simulated MRAID object; downloaded HTML uses the real bridge. See [latest release notes](https://github.com/franciaemilhplgamedesign-tech/parameter-fixer-ext/releases/tag/v2.9.0) for format, scheduling, presets and validation limits.
