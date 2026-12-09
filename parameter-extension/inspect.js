@@ -62,7 +62,7 @@ function inspectCreativeHtml(html,depth=0,previewYear=new Date().getFullYear()) 
    const analyzer=typeof CreativeSource!=='undefined'?CreativeSource:typeof require==='function'?require('./creative-source'):null;
    if(analyzer){
     const analysis=analyzer.analyze(html);
-    ranges.push(...inspectPromoTupleCalendar(analysis),...inspectNestedAnnualCalendar(analysis,previewYear),...inspectGuardedAnnualCalendar(analysis,previewYear),...inspectFixedMonthCalendar(analysis),...inspectHolidayModeCalendar(analysis,previewYear),...inspectAnnualObjectPromos(analysis,previewYear),...inspectBooleanDateCalendar(analysis,previewYear));
+    ranges.push(...inspectPromoTupleCalendar(analysis),...inspectNestedAnnualCalendar(analysis,previewYear),...inspectGuardedAnnualCalendar(analysis,previewYear),...inspectFixedMonthCalendar(analysis),...inspectHolidayModeCalendar(analysis,previewYear),...inspectAnnualObjectPromos(analysis,previewYear),...inspectBooleanDateCalendar(analysis,previewYear),...inspectAnnualReturnCalendar(analysis,previewYear));
     for(const node of analysis.nodes){
      const text=node.type==='Literal'&&typeof node.value==='string'?node.value:node.type==='TemplateLiteral'&&!node.expressions.length?node.quasis[0].value.cooked:null;
      if(text&&/^Year,Start Date,End Date,Promo(?:,|\r?$)/m.test(text))ranges.push(...inspectCsvCalendar(text));
@@ -492,6 +492,85 @@ function inspectBooleanDateCalendar(analysis,year){
   if(!hits.length)continue;
   const iso=d=>new Date(Date.UTC(year,calendarMonth,d)).toISOString().slice(0,10);
   ranges.push({start:iso(hits[0]),end:iso(hits.at(-1)),label:'Annual promo',recurring:true});
+ }
+ return ranges;
+}
+
+// Month/day aliases with literal return keys, including OR windows crossing New Year.
+// Interpret only this constrained AST grammar; never execute a creative or its date hook.
+function inspectAnnualReturnCalendar(analysis,year){
+ const ranges=[];
+ const dateCall=node=>node?.type==='NewExpression'&&node.callee?.name==='Date'&&!node.arguments.length;
+ const previewMember=node=>node?.type==='MemberExpression'&&!node.computed&&node.object?.name==='window'&&node.property?.name==='__sipPreviewNow';
+ function dateSource(node){
+  if(dateCall(node))return true;
+  if(node?.type!=='ConditionalExpression'||!dateCall(node.alternate)||node.consequent?.type!=='CallExpression'||node.consequent.arguments.length||!previewMember(node.consequent.callee))return false;
+  const test=node.test;
+  return test?.type==='BinaryExpression'&&['===','=='].includes(test.operator)&&test.left?.type==='UnaryExpression'&&test.left.operator==='typeof'&&previewMember(test.left.argument)&&test.right?.type==='Literal'&&test.right.value==='function';
+ }
+ for(const fn of analysis.nodes){
+  if(!['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'].includes(fn.type)||fn.params.length||fn.body?.type!=='BlockStatement')continue;
+  const statements=fn.body.body,fallback=statements.at(-1);
+  if(fallback?.type!=='ReturnStatement'||fallback.argument?.type!=='Literal'||typeof fallback.argument.value!=='string')continue;
+  const fields=new Map(),names=new Set(),branches=[];let receiver=null,invalid=false,inBranches=false;
+  function getter(node){
+   let offset=0,call=node;
+   if(node?.type==='BinaryExpression'&&node.operator==='+'&&node.right?.type==='Literal'&&node.right.value===1){call=node.left;offset=1;}
+   const member=call?.callee;
+   if(call?.type!=='CallExpression'||call.arguments.length||member?.type!=='MemberExpression'||member.computed||member.object?.name!==receiver)return null;
+   if(member.property.name==='getMonth')return {field:'month',offset};
+   if(member.property.name==='getDate'&&!offset)return {field:'day',offset:0};
+   return null;
+  }
+  function predicate(node,depth=0){
+   if(depth>12)return null;
+   if(node?.type==='LogicalExpression'&&['&&','||'].includes(node.operator)){
+    const a=predicate(node.left,depth+1),b=predicate(node.right,depth+1);
+    return a&&b?(node.operator==='&&'?value=>a(value)&&b(value):value=>a(value)||b(value)):null;
+   }
+   if(node?.type!=='BinaryExpression'||!['===','==','>=','<=','>','<'].includes(node.operator))return null;
+   const operand=side=>side?.type==='Identifier'&&fields.has(side.name)?value=>{const field=fields.get(side.name);return value[field.field]+field.offset;}:side?.type==='Literal'&&Number.isInteger(side.value)?()=>side.value:null;
+   const a=operand(node.left),b=operand(node.right);
+   if(!a||!b||node.left.type==='Literal'&&node.right.type==='Literal')return null;
+   const op=node.operator;
+   return value=>op==='==='||op==='=='?a(value)===b(value):op==='>='?a(value)>=b(value):op==='<='?a(value)<=b(value):op==='>'?a(value)>b(value):a(value)<b(value);
+  }
+  for(const statement of statements.slice(0,-1)){
+   if(statement.type==='VariableDeclaration'&&!inBranches){
+    for(const entry of statement.declarations){
+     if(entry.id.type!=='Identifier'||names.has(entry.id.name)){invalid=true;break;}
+     names.add(entry.id.name);
+     if(dateSource(entry.init)){if(receiver)invalid=true;receiver=entry.id.name;}
+     else{const field=getter(entry.init);if(!receiver||!field){invalid=true;break;}fields.set(entry.id.name,field);}
+    }
+   }else{
+    inBranches=true;
+    const body=statement.consequent?.type==='BlockStatement'?statement.consequent.body:[statement.consequent];
+    const result=body[0]?.argument,test=statement.type==='IfStatement'?predicate(statement.test):null;
+    if(!test||statement.alternate||body.length!==1||body[0]?.type!=='ReturnStatement'||result?.type!=='Literal'||typeof result.value!=='string'){invalid=true;break;}
+    branches.push({test,label:result.value});
+   }
+   if(invalid)break;
+  }
+  if(invalid||!branches.length||!Array.from(fields.values()).some(field=>field.field==='month')||!Array.from(fields.values()).some(field=>field.field==='day'))continue;
+  const match=date=>branches.find(branch=>branch.test({month:date.getUTCMonth(),day:date.getUTCDate()}));
+  const runs=[];let previous=null;
+  for(let date=new Date(Date.UTC(year,0,1));date.getUTCFullYear()===year;date.setUTCDate(date.getUTCDate()+1)){
+   const branch=match(date),key=date.toISOString().slice(0,10);
+   if(branch&&branch.label!==fallback.argument.value){
+    if(previous===branch)runs.at(-1).end=key;
+    else runs.push({start:key,end:key,label:branch.label,recurring:true,branch});
+   }
+   previous=branch;
+  }
+  const first=runs[0],last=runs.at(-1);
+  if(runs.length>1&&first.start===year+'-01-01'&&last.end===year+'-12-31'&&first.branch===last.branch){
+   // Re-evaluate actual next-year days, so a leap-year February tail stays valid.
+   let end=last.end;
+   for(let date=new Date(Date.UTC(year+1,0,1));date.getUTCFullYear()===year+1&&match(date)===last.branch;date.setUTCDate(date.getUTCDate()+1))end=date.toISOString().slice(0,10);
+   last.end=end;runs.shift();
+  }
+  ranges.push(...runs.map(({branch,...range})=>range));
  }
  return ranges;
 }

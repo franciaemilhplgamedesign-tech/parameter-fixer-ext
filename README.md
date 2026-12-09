@@ -31,7 +31,7 @@ Static checks are review aids, not certification. Test fixed creatives in the ta
 
 Run scripts/build-release.ps1 on Windows to compile the helper and generate the extension ZIP, setup ZIP and SHA-256 assets. Upload to a draft GitHub release first; publish only when all assets exist. The native updater requires EC-FIX-IT-extension-vVERSION.zip plus .zip.sha256 for every future release. Checksum verification uses the trusted repository release; code-signing is not provided.
 
-[Latest release notes](RELEASE-NOTES-v2.9.0.md)
+[Latest release notes](RELEASE-NOTES-v2.9.1.md)
 
 Created By: Emil Son Francia | October 2026
 
@@ -48,3 +48,7 @@ Add HTML is a file icon beside Review selection controls. It collects the linked
 Import Figma-exported layouts as a ZIP with one folder per layout. `evergreen/` is the default; other folders require a date/date range. Portrait and landscape variants stay together. Choose among 21 actual SIP layout types, apply product/panel animation presets, preview the generated SIP, optionally set its filename and export checked/compressed HTML within the 3.4 MB SIP limit. No Figma Desktop, companion plugin or token is needed for ZIP import.
 
 Whole-frame exports preserve the design. Separate assets need editor placement because ZIPs do not contain Figma coordinates. Product presets require separate product/panel assets. Save editable projects before closing the panel. Preview uses a simulated MRAID object; downloaded HTML uses the real bridge. See [latest release notes](https://github.com/franciaemilhplgamedesign-tech/parameter-fixer-ext/releases/tag/v2.9.0) for format, scheduling, presets and validation limits.
+
+## Holiday detection — v2.9.1
+
+Recognizes literal-return month/day promo selectors, including preview-date hooks and New Year windows. December 26–January 1 appears as one recurring range. See [release notes](RELEASE-NOTES-v2.9.1.md).
