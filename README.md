@@ -31,7 +31,7 @@ Static checks are review aids, not certification. Test fixed creatives in the ta
 
 Run scripts/build-release.ps1 on Windows to compile the helper and generate the extension ZIP, setup ZIP and SHA-256 assets. Upload to a draft GitHub release first; publish only when all assets exist. The native updater requires EC-FIX-IT-extension-vVERSION.zip plus .zip.sha256 for every future release. Checksum verification uses the trusted repository release; code-signing is not provided.
 
-[Latest release notes](RELEASE-NOTES-v2.9.1.md)
+[Latest release notes](RELEASE-NOTES-v2.9.2.md)
 
 Created By: Emil Son Francia | October 2026
 
@@ -51,4 +51,8 @@ Whole-frame exports preserve the design. Separate assets need editor placement b
 
 ## Holiday detection — v2.9.1
 
-Recognizes literal-return month/day promo selectors, including preview-date hooks and New Year windows. December 26–January 1 appears as one recurring range. See [release notes](RELEASE-NOTES-v2.9.1.md).
+Recognizes literal-return month/day promo selectors, including preview-date hooks and New Year windows. December 26–January 1 appears as one recurring range. See [release notes](RELEASE-NOTES-v2.9.2.md).
+
+## No automatic click-through — v2.9.2
+
+The Checker detects supported automatic CTA paths and separately warns about broad document/window tap listeners. A global tap listener alone is not evidence of fabricated clicks. New Dynamic Layout exports require a trusted click on their dedicated creative surface. See [release notes](RELEASE-NOTES-v2.9.2.md).

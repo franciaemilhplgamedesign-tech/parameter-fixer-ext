@@ -58,6 +58,9 @@ function checkMraidHtml(html,sourceUrl='',creativeType='auto'){
  add('clicktag','Click tracking (reserved names)',reserved.size?'error':'pass',reserved.size?'Reserved click identifier(s): '+[...reserved].join(', ')+'. Only the platform-injected window.clickTag may be read. Rename local aliases and preserve the injected target; reserved names can prevent tap redirects.':'No reserved click aliases or local clickTag overrides detected. Use only the platform-injected window.clickTag for tracking.');
  const touch=/["']touchend["']/.test(code)&&/["'](?:click|pointerup)["']/.test(code);
  add('tap','Touch/click duplication',touch&&!/(?:lastTap|debounc|preventDefault|timeStamp)/i.test(code)?'warning':'pass',touch?'Multiple input types detected; verify one CTA per tap.':'No overlapping touchend/click handling detected.');
+ const automaticClicks=clickAnalyses.filter(Boolean).map(item=>checkAutomaticClickThrough(item));
+ const clickRisks=automaticClicks.filter(item=>item.status!=='pass');
+ add('auto-click','No automatic click-through',clickRisks.some(item=>item.status==='error')?'error':clickRisks.length?'warning':'pass',clickRisks.length?[...new Set(clickRisks.map(item=>item.description))].join(' '):'No automatic click-through path detected in inspected JavaScript. Static inspection is not proof of runtime behavior.',clickRisks[0]?.evidence||'');
  const remotes=[],dynamicAssets=[];
  // Inspect actual markup separately from JavaScript template source.
  const markup=html.replace(/<!--[\s\S]*?-->/g,'').replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,tag=>tag.slice(0,tag.indexOf('>')+1)+'</script>');
@@ -100,6 +103,145 @@ function checkMraidHtml(html,sourceUrl='',creativeType='auto'){
  return {sourceUrl,bytes,profile,checkedAt:Date.now(),findings,errors,warnings,issues:errors+warnings,scope:'Static source inspection, not MRAID certification. Minified aliases, comments and dynamically constructed code require manual review.'};
 }
 if(typeof module!=='undefined')module.exports={isLocalCreativeUrl,checkMraidHtml,creativeSizeProfile,formatCreativeSize,checkSupportedLanguageDeclaration};
+
+// Static call-graph inspection: source and decoded creatives are never executed.
+function checkAutomaticClickThrough(analysis,depth=0){
+ const nodes=analysis.nodes,parents=analysis.parents,functions=nodes.filter(node=>['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'].includes(node.type));
+ const taps=new Set(['click','pointerup','pointerdown','touchend','touchstart','mouseup','mousedown','keydown','keyup']);
+ const automaticEvents=new Set(['load','DOMContentLoaded','readystatechange','ready','viewableChange','exposureChange','visibilitychange','resize','orientationchange','loadeddata','canplay','play','playing','ended','timeupdate','error','pageshow']);
+ const globalTargets=new Set(['window','document','body','html']),owners=new WeakMap(),edges=new Map(),listeners=[],schedules=[],stringSchedules=[],synthetic=[],sinks=[];
+ const unwrap=node=>node?.type==='ChainExpression'?node.expression:node;
+ const property=node=>node?.computed?analysis.resolve(node.property)?.value:node?.property?.name;
+ const ancestors=node=>{const result=[];for(let parent=parents.get(node);parent;parent=parents.get(parent))result.push(parent);return result;};
+ function owner(node){if(owners.has(node))return owners.get(node);const result=ancestors(node).find(parent=>functions.includes(parent))||null;owners.set(node,result);return result;}
+ function resolveFunction(input,reference=input,seen=new Set()){
+  const node=unwrap(input);if(!node||seen.has(node)||seen.size>12)return null;seen=new Set(seen);seen.add(node);
+  if(functions.includes(node))return node;
+  if(node.type==='Identifier'){
+   const bound=analysis.binding(node,node.name);if(bound)return resolveFunction(bound,reference,seen);
+   const path=ancestors(reference);
+   if(path.some(parent=>functions.includes(parent)&&parent.params.some(param=>param.type==='Identifier'&&param.name===node.name)))return null;
+   const candidates=functions.filter(fn=>fn.type==='FunctionDeclaration'&&fn.id?.name===node.name).map(fn=>({fn,parent:parents.get(fn)})).filter(item=>path.includes(item.parent)||item.parent?.type==='Program');
+   candidates.sort((a,b)=>(path.includes(a.parent)?path.indexOf(a.parent):9999)-(path.includes(b.parent)?path.indexOf(b.parent):9999));
+   if(candidates.length>1&&candidates[0].parent===candidates[1].parent)return null;
+   return candidates[0]?.fn||null;
+  }
+  if(node.type==='MemberExpression'){
+   const key=property(node);
+   if(['window','self','globalThis'].includes(node.object.name)){
+    const bound=analysis.binding(node,'window.'+key);if(bound)return resolveFunction(bound,reference,seen);
+    return functions.find(fn=>fn.type==='FunctionDeclaration'&&fn.id?.name===key&&parents.get(fn)?.type==='Program')||null;
+   }
+   const object=node.object.type==='Identifier'?analysis.binding(node.object,node.object.name):node.object;
+   const entry=object?.type==='ObjectExpression'?object.properties.find(item=>item.type==='Property'&&(item.key.name??item.key.value)===key):null;
+   if(entry)return resolveFunction(entry.value,reference,seen);
+  }
+  return null;
+ }
+ function target(input,seen=new Set()){
+  const node=unwrap(input);if(!node||seen.has(node)||seen.size>10)return null;seen=new Set(seen);seen.add(node);
+  if(node.type==='Identifier'){
+   if(['window','self','globalThis'].includes(node.name))return 'window';if(node.name==='document')return 'document';
+   const bound=analysis.binding(node,node.name);return bound?target(bound,seen):null;
+  }
+  if(node.type==='MemberExpression'){
+   if(target(node.object,seen)==='document')return property(node)==='body'?'body':property(node)==='documentElement'?'html':null;
+  }
+  if(node.type==='CallExpression'&&node.callee.type==='MemberExpression'&&target(node.callee.object,seen)==='document'){
+   const value=analysis.resolve(node.arguments[0])?.value;if(typeof value!=='string')return null;
+   return property(node.callee)==='getElementById'?'#'+value:property(node.callee)==='querySelector'?value.trim():null;
+  }
+  return null;
+ }
+ function mraid(input,seen=new Set()){
+  const node=unwrap(input);if(!node||seen.has(node)||seen.size>10)return false;seen=new Set(seen);seen.add(node);
+  if(node.type==='Identifier')return node.name==='mraid'||mraid(analysis.binding(node,node.name),seen);
+  if(node.type==='MemberExpression')return property(node)==='mraid'&&['window','self','globalThis'].includes(node.object.name);
+  if(node.type==='LogicalExpression')return mraid(node.left,seen)||mraid(node.right,seen);
+  return false;
+ }
+ function eventNames(node){
+  const value=analysis.resolve(node)?.value;if(typeof value==='string')return [value];
+  if(node?.type==='Identifier')for(const fn of ancestors(node).filter(parent=>functions.includes(parent))){
+   const call=parents.get(fn);if(fn.params[0]?.name===node.name&&call?.type==='CallExpression'&&property(call.callee)==='forEach'){
+    const values=analysis.resolve(call.callee.object)?.value;if(Array.isArray(values)&&values.length<=30&&values.every(item=>typeof item==='string'))return values;
+   }
+  }
+  return [];
+ }
+ const edge=(from,to)=>{if(!edges.has(from))edges.set(from,new Set());edges.get(from).add(to);};
+ function unreachable(node){
+  for(let child=node,parent=parents.get(child);parent;child=parent,parent=parents.get(parent)){
+   if(parent.type==='IfStatement'||parent.type==='ConditionalExpression'){
+    const value=analysis.resolve(parent.test)?.value;
+    if(value===false&&child===parent.consequent||value===true&&child===parent.alternate)return true;
+   }
+   if(parent.type==='LogicalExpression'&&child===parent.right){const value=analysis.resolve(parent.left)?.value;if(value===false&&parent.operator==='&&'||value===true&&parent.operator==='||')return true;}
+  }return false;
+ }
+ for(const node of nodes){
+  if(unreachable(node))continue;
+  if(node.type==='CallExpression'){
+   const callee=unwrap(node.callee),from=owner(node),resolved=resolveFunction(callee,node);
+   if(resolved)edge(from,resolved);
+   if(callee?.type==='MemberExpression'){
+    const method=property(callee),receiver=target(callee.object);
+    if(method==='open'&&(mraid(callee.object)||receiver==='window'))sinks.push({owner:from,label:mraid(callee.object)?'mraid.open()':'window.open()'});
+    if(method==='addEventListener')for(const event of eventNames(node.arguments[0])){const fn=resolveFunction(node.arguments[1],node);if(fn)listeners.push({event,target:receiver,fn});}
+    if(['click','dispatchEvent'].includes(method)){
+     const event=method==='click'?'click':node.arguments[0]?.type==='NewExpression'?analysis.resolve(node.arguments[0].arguments[0])?.value:null;
+     const options=node.arguments[0]?.arguments?.[1],bubbles=method==='click'||options?.type==='ObjectExpression'&&options.properties.some(p=>(p.key.name??p.key.value)==='bubbles'&&p.value.value===true);
+     if(taps.has(event))synthetic.push({owner:from,event,target:receiver,bubbles});
+    }
+    if(['forEach','map','filter','find','some','every'].includes(method)&&Array.isArray(analysis.resolve(callee.object)?.value)){const fn=resolveFunction(node.arguments[0],node);if(fn)edge(from,fn);}
+    if(['then','catch','finally'].includes(method))for(const callback of node.arguments){const fn=resolveFunction(callback,node);if(fn)schedules.push({owner:from,fn,label:'Promise continuation'});}
+   }
+   const timer=callee?.type==='Identifier'?callee.name:callee?.type==='MemberExpression'&&target(callee.object)==='window'?property(callee):null;
+   if(['setTimeout','setInterval','requestAnimationFrame','queueMicrotask'].includes(timer)){
+    const fn=resolveFunction(node.arguments[0],node);if(fn)schedules.push({owner:from,fn,label:timer});
+    else if(['setTimeout','setInterval'].includes(timer)){
+     const text=analysis.resolve(node.arguments[0])?.value;
+     if(typeof text==='string'){
+      if(depth>=2||text.length>200000)stringSchedules.push({owner:from,status:'warning'});
+      else{const parser=typeof CreativeSource!=='undefined'?CreativeSource:require('./creative-source'),result=checkAutomaticClickThrough(parser.analyze('<script>'+text+'</script>'),depth+1);if(result.status!=='pass')stringSchedules.push({owner:from,status:result.status});}
+     }
+    }
+   }
+  }
+  if(node.type==='AssignmentExpression'&&node.left.type==='MemberExpression'){
+   const name=property(node.left),fn=resolveFunction(node.right,node);if(typeof name==='string'&&name.startsWith('on')&&fn)listeners.push({event:name.slice(2),target:target(node.left.object),fn});
+  }
+ }
+ const reaches=new Set(sinks.map(sink=>sink.owner));let changed=true;
+ while(changed){changed=false;for(const [from,targets]of edges)if(!reaches.has(from)&&[...targets].some(fn=>reaches.has(fn))){reaches.add(from);changed=true;}}
+ function eventGuard(fn){
+  if(!fn?.params[0]||fn.params[0].type!=='Identifier'||fn.body.type!=='BlockStatement')return false;
+  const event=fn.params[0].name;
+  function rejects(node){
+   if(node?.type==='LogicalExpression'&&node.operator==='||')return rejects(node.left)||rejects(node.right);
+   const member=expression=>expression?.type==='MemberExpression'&&expression.object.name===event&&property(expression)==='isTrusted';
+   return node?.type==='UnaryExpression'&&node.operator==='!'&&member(node.argument)||node?.type==='BinaryExpression'&&((['!==','!='].includes(node.operator)&&member(node.left)&&node.right.value===true)||(['===','=='].includes(node.operator)&&member(node.left)&&node.right.value===false));
+  }
+  const statement=fn.body.body.find(item=>!item.directive);
+  const returns=statement?.consequent?.type==='BlockStatement'?statement.consequent.body[0]:statement?.consequent;
+  return statement?.type==='IfStatement'&&rejects(statement.test)&&returns?.type==='ReturnStatement'&&(!returns.argument||returns.argument.type==='Literal');
+ }
+ const contexts=new Map([[null,new Set(['auto'])]]);
+ function mark(fn,kind){if(kind==='auto'&&eventGuard(fn))kind='guarded';if(!contexts.has(fn))contexts.set(fn,new Set());if(contexts.get(fn).has(kind))return false;contexts.get(fn).add(kind);return true;}
+ for(const listener of listeners){if(taps.has(listener.event))mark(listener.fn,'user');else if(automaticEvents.has(listener.event))mark(listener.fn,'auto');}
+ function propagate(){let change=true;while(change){change=false;for(const [from,targets]of edges)for(const kind of contexts.get(from)||[])for(const fn of targets)change=mark(fn,kind)||change;}}
+ propagate();
+ for(const schedule of schedules){const kinds=contexts.get(schedule.owner);mark(schedule.fn,kinds?.has('auto')?'auto':kinds?.has('user')?'deferred':kinds?.has('guarded')?'guarded':'unknown');}
+ propagate();
+ const errors=[],warnings=[],broad=listeners.filter(listener=>taps.has(listener.event)&&globalTargets.has(listener.target)&&reaches.has(listener.fn));
+ for(const schedule of stringSchedules){if(schedule.status==='error'&&contexts.get(schedule.owner)?.has('auto'))errors.push('A string-based timer contains an automatic click-through path.');else warnings.push('A string-based timer may reach click-through code; review its user-activation context.');}
+ for(const sink of sinks){const kinds=contexts.get(sink.owner)||new Set();if(kinds.has('auto'))errors.push('An initialization, timer, media/lifecycle event or Promise path can reach '+sink.label+' without a user-tap callback.');else if(kinds.has('guarded')||kinds.has('deferred')||kinds.has('unknown'))warnings.push('A delayed/automatic callback reaches an event-guarded or unresolved click handler; verify that only genuine user activation can open the destination.');}
+ for(const item of synthetic){const matching=listeners.filter(listener=>listener.event===item.event&&reaches.has(listener.fn)&&(item.target&&listener.target===item.target||item.bubbles&&globalTargets.has(listener.target)));if(!matching.length)continue;const guarded=matching.every(listener=>eventGuard(listener.fn)),kinds=contexts.get(item.owner);if(kinds?.has('auto')&&!guarded)errors.push('A script-generated '+item.event+' event can reach the click-through without a user tap.');else warnings.push('Programmatic click/event dispatch reaches a click-through handler; review user delegation and trusted-event guards.');}
+ if(broad.length)warnings.push('Window/document-level tap listeners reach the click-through ('+[...new Set(broad.map(item=>item.target+': '+item.event))].join(', ')+'). This is a broad hit area, not proof of automatic clicks. Scope taps to the creative/CTA and reject missing or untrusted events.');
+ if(analysis.failures.length)warnings.push('Some JavaScript could not be parsed; automatic-click coverage is incomplete.');
+ const broadTarget=broad[0]?({body:'document.body',html:'document.documentElement'}[broad[0].target]||broad[0].target):null;
+ return{status:errors.length?'error':warnings.length?'warning':'pass',description:[...new Set([...errors,...warnings])].join(' '),evidence:broad[0]?broadTarget+'.addEventListener('+JSON.stringify(broad[0].event):errors[0]||warnings[0]||''};
+}
 
 function compressedEndSceneWrapper(value){
  if(typeof value!=='string')return false;

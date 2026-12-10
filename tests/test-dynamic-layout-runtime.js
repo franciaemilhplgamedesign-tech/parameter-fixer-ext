@@ -19,9 +19,10 @@ const project={version:1,title:'Runtime',assets:[{id:'video',mime:'video/mp4',da
 const t=launch(project);assert.equal(t.stage.style.background,'#abcdef');const video=t.stage.querySelectorAll('video')[0];assert(video.played);
 t.document.hidden=true;t.handlers.visibilitychange();assert(video.paused);t.document.hidden=false;t.handlers.visibilitychange();assert(video.played>1);
 t.bridgeEvents.viewableChange(false);assert(video.paused>1);t.bridgeEvents.viewableChange(true);assert(video.played>2);
-t.handlers.click({preventDefault(){}});assert.deepEqual(t.calls,['platform-only']);
+t.tap.events.click();t.tap.events.click({type:'click',isTrusted:false,preventDefault(){}});assert.equal(t.calls.length,0,'missing and synthetic clicks are rejected');
+t.tap.events.click({type:'click',isTrusted:true,preventDefault(){}});assert.deepEqual(t.calls,['platform-only']);
 t.window.location.search='?date=2026-11-30';t.intervals[0]();assert.equal(t.stage.style.background,'#ff0000');assert(video.paused>2);
 t.window.innerWidth=1280;t.window.innerHeight=720;t.window.location.search='?date=2026-12-07';t.events.resize();assert.equal(t.stage.style.width,'640px');assert(t.stage.style.transform.includes('scale(2)'));
-const noDefault=structuredClone(project);noDefault.layouts.shift();const blank=launch(noDefault);assert.equal(blank.stage.hidden,true);assert.equal(blank.stage.children.length,0);blank.handlers.click({preventDefault(){}});assert.equal(blank.calls.length,0);
+const noDefault=structuredClone(project);noDefault.layouts.shift();const blank=launch(noDefault);assert.equal(blank.stage.hidden,true);assert.equal(blank.stage.children.length,0);blank.tap.events.click({type:'click',isTrusted:true,preventDefault(){}});assert.equal(blank.calls.length,0);
 const loading=launch(project,'?date=2026-11-29',true);assert.equal(loading.stage.children.length,0);loading.bridgeEvents.ready();assert(loading.stage.children.length>0);
 console.log('Passed Dynamic Layout runtime: inclusive schedules, true empty off-date state without evergreen, orientation switching, video pause/resume, live click target, full-screen tap and SDK readiness.');

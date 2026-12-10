@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "EC-FIX-IT",
-  "version": "2.9.1",
+  "version": "2.9.2",
   "description": "Preview creative parameters, check/fix HTML, collect reviews and create scheduled SIP HTML from layout ZIPs.",
   "permissions": [
     "activeTab",
